@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Registration</title>
+    <!-- Google Fonts: Inter & Material Symbols Rounded -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    
+    <style>
+        :root {
+            /* Minimal Modern Light Theme - Classroom Style */
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg-color: #f0f4f8; /* slightly cooler light bg */
+            --surface: #ffffff;
+            --surface-hover: #f8fafc;
+            --text-main: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --success: #059669;
+            --success-bg: #ecfdf5;
+            --danger: #dc2626;
+            --modal-bg: rgba(15, 23, 42, 0.5);
+            --header-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.modal-open { overflow: hidden; }
+
+        /* Full Width Navbar */
+        .navbar {
+            display: none; /* hidden on login/register */
+            width: 100%;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar.active {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .nav-brand .material-symbols-rounded { font-size: 32px; color: var(--primary); }
+
+        .nav-user { display: flex; align-items: center; gap: 16px; }
+        .nav-user-details { text-align: right; }
+        .nav-user-details h3 { font-size: 14px; font-weight: 600; color: var(--text-main); }
+        .nav-user-details p { font-size: 13px; color: var(--text-secondary); }
+        
+        .nav-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: rgba(59, 130, 246, 0.1); color: var(--primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 600; border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Container & Views */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 24px;
+        }
+
+        .view-container {
+            width: 100%;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .view-container.active { display: block; }
+        .view-container.active.show { opacity: 1; }
+
+        /* Login & Register Boxes (Centered) */
+        .auth-card {
+            max-width: 440px;
+            margin: 40px auto;
+            background: var(--surface); border-radius: 16px; padding: 40px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); border: 1px solid var(--border);
+        }
+
+        /* Dashboard View (Full Width / Wide Feed) */
+        #dashboard-view {
+            max-width: 1000px; /* Wide feed layout */
+            margin: 0 auto;
+        }
+
+        /* Typography & Branding */
+        .auth-logo-box { text-align: center; margin-bottom: 32px; }
+        .auth-logo-box .material-symbols-rounded { font-size: 48px; color: var(--primary); margin-bottom: 12px; }
+        h2 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        p.subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 32px; }
+
+        /* Inputs */
+        .input-group { margin-bottom: 20px; position: relative; }
+        .input-group label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500; }
+        .input-group input {
+            width: 100%; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text-main); font-size: 15px; outline: none; transition: all 0.2s ease;
+        }
+        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        .row-inputs { display: flex; gap: 16px; }
+        .row-inputs .input-group { flex: 1; }
+
+        /* Buttons */
+        .btn {
+            width: 100%; padding: 12px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn.primary { background-color: var(--primary); color: white; }
+        .btn.primary:hover { background-color: var(--primary-hover); }
+        .btn.secondary { background-color: var(--surface-hover); color: var(--text-main); border: 1px solid var(--border); }
+        .btn.secondary:hover { background-color: #e2e8f0; }
+        .btn.text { background: transparent; color: var(--text-secondary); margin-top: 12px; }
+        .btn.text:hover { color: var(--text-main); }
+        .btn-icon { background: transparent; border: 1px solid var(--border); border-radius: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); transition: 0.2s; }
+        .btn-icon:hover { background: var(--surface-hover); color: var(--danger); border-color: #cbd5e1; }
+
+        /* Component Buttons */
+        .btn-sm { padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
+        .btn-register { background-color: var(--primary); color: white; box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2); }
+        .btn-register:hover { background-color: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3); }
+        .btn-outline { background-color: transparent; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-outline:hover { background-color: rgba(59, 130, 246, 0.05); }
+        .btn-registered {
+            padding: 10px 20px; background-color: var(--success-bg); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.2);
+            border-radius: 6px; font-weight: 600; font-size: 14px; cursor: default; display: flex; align-items: center; gap: 6px;
+        }
+
+        /* Banner-Style Event Cards (Google Classroom Style) */
+        .section-header { font-size: 22px; font-weight: 700; margin-bottom: 24px; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .events-list { display: flex; flex-direction: column; gap: 32px; margin-bottom: 48px; }
+        
+        .event-banner-card {
+            background: var(--surface);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+        
+        .event-banner-card:hover {
+            box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .event-banner-img {
+            width: 100%;
+            background-color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom: 1px solid var(--border);
+            padding: 32px 16px;
+        }
+
+        .event-banner-img img {
+            max-width: 100%;
+            height: auto;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .event-banner-card:hover .event-banner-img img { transform: scale(1.02); }
+
+        .event-banner-content { padding: 24px 32px; }
+        
+        .event-banner-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .event-banner-header h3 { font-size: 24px; font-weight: 700; color: var(--text-main); line-height: 1.2; margin-bottom: 8px; }
+        .event-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.6; max-width: 800px; margin-bottom: 20px; }
+
+        .event-meta-grid { display: flex; gap: 24px; margin-bottom: 24px; }
+        .meta-pill { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); background: var(--surface-hover); padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); }
+        .meta-pill .material-symbols-rounded { font-size: 18px; color: var(--primary); }
+
+        .event-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--modal-bg);
+            display: flex; align-items: center; justify-content: center; z-index: 200;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--surface); border-radius: 16px; width: 100%; max-width: 550px; max-height: 90vh;
+            overflow-y: auto; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); position: relative;
+            transform: translateY(20px); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-close {
+            position: absolute; top: 20px; right: 20px; background: transparent; border: none; cursor: pointer; color: var(--text-secondary);
+            width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+        }
+        .modal-close:hover { background: var(--surface-hover); color: var(--text-main); }
+        
+        .modal-header { font-size: 22px; font-weight: 700; margin-bottom: 24px; padding-right: 30px; }
+
+        /* Details list for modals */
+        .details-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+        .detail-item { display: flex; flex-direction: column; gap: 4px; }
+        .detail-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .detail-value { font-size: 16px; font-weight: 500; color: var(--text-main); }
+        .detail-desc { font-size: 15px; color: var(--text-main); line-height: 1.6; white-space: pre-wrap; background: var(--surface-hover); padding: 16px; border-radius: 8px; border: 1px solid var(--border); }
+
+        /* Toasts */
+        .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast {
+            background: var(--surface); color: var(--text-main); padding: 16px 24px; border-radius: 8px; font-size: 14px; font-weight: 500;
+            display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid var(--border);
+            opacity: 0; transform: translateY(20px); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: all;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success .material-symbols-rounded { color: var(--success); font-size: 24px; }
+        .toast.error .material-symbols-rounded { color: var(--danger); font-size: 24px; }
+    </style>
+</head>
+<body>
+
+    <!-- Full Width Navbar -->
+    <div class="navbar" id="main-navbar">
+        <div class="nav-brand">
+            <span class="material-symbols-rounded">school</span>
+            Student Events Portal
+        </div>
+        <div class="nav-user">
+            <div class="nav-user-details">
+                <h3 id="nav-name">Student Name</h3>
+                <p id="nav-email">student@email.com</p>
+            </div>
+            <div class="nav-avatar" id="nav-avatar">S</div>
+            <button class="btn-icon" onclick="logout()" title="Logout" style="margin-left: 12px;">
+                <span class="material-symbols-rounded">logout</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- LOGIN -->
+        <div class="view-container" id="login-view">
+            <div class="auth-card">
+                <div class="auth-logo-box">
+                    <span class="material-symbols-rounded">event</span>
+                    <h2>Welcome Back</h2>
+                    <p class="subtitle">Sign in to your student account</p>
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" value="surya@gmail.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" value="password" required>
+                </div>
+                <button class="btn primary" onclick="login()">Sign In</button>
+                <button class="btn text" onclick="switchView('register')">New student? Register</button>
+            </div>
+        </div>
+
+        <!-- REGISTER -->
+        <div class="view-container" id="register-view">
+            <div class="auth-card">
+                <div class="auth-logo-box">
+                    <span class="material-symbols-rounded">person_add</span>
+                    <h2>Create Account</h2>
+                    <p class="subtitle">Join our exclusive event portal</p>
+                </div>
+                <div class="input-group">
+                    <label>Student ID</label>
+                    <input type="text" id="reg-student-id" required>
+                </div>
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" required>
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="reg-email" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" required>
+                </div>
+                <button class="btn primary" onclick="register()">Create Account</button>
+                <button class="btn text" onclick="switchView('login')">Already have an account? Sign In</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD (Classroom Style Feed) -->
+        <div class="view-container" id="dashboard-view">
+            
+            <h2 class="section-header">
+                <span class="material-symbols-rounded" style="color: var(--primary);">feed</span>
+                Upcoming Events
+            </h2>
+            
+            <div class="events-list" id="events-list">
+                <!-- Events rendered dynamically -->
+                <div style="text-align:center; padding: 40px; color: var(--text-secondary);">Loading events...</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- Event Details Modal -->
+    <div class="modal-overlay" id="event-details-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('event-details-modal')"><span class="material-symbols-rounded">close</span></button>
+            <h3 class="modal-header" id="ed-title">Event Title</h3>
+            <div class="details-list">
+                <div class="detail-item">
+                    <span class="detail-label">About the Event</span>
+                    <div class="detail-desc" id="ed-desc">Description goes here...</div>
+                </div>
+                <div class="row-inputs">
+                    <div class="detail-item">
+                        <span class="detail-label">Date</span>
+                        <span class="detail-value" id="ed-date">TBA</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Time</span>
+                        <span class="detail-value" id="ed-time">TBA</span>
+                    </div>
+                </div>
+                <div class="row-inputs">
+                  <div class="detail-item">
+                      <span class="detail-label">Venue</span>
+                      <span class="detail-value" id="ed-venue">TBA</span>
+                  </div>
+                  <div class="detail-item">
+                      <span class="detail-label">Organizer</span>
+                      <span class="detail-value" id="ed-organizer">TBA</span>
+                  </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registration Form Modal -->
+    <div class="modal-overlay" id="registration-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('registration-modal')"><span class="material-symbols-rounded">close</span></button>
+            <h3 class="modal-header">Register for <span id="reg-event-name" style="color: var(--primary);">Event</span></h3>
+            
+            <input type="hidden" id="rf-event-id">
+            
+            <div class="input-group">
+                <label>Student ID</label>
+                <input type="text" id="rf-student-id" required>
+            </div>
+            <div class="input-group">
+                <label>Full Name</label>
+                <input type="text" id="rf-name" required>
+            </div>
+
+            <div class="input-group">
+                <label>Department</label>
+                <input type="text" id="rf-dept" required placeholder="e.g. CSBS">
+            </div>
+            <div class="input-group">
+                <label>Section</label>
+                <input type="text" id="rf-section" required placeholder="e.g. A">
+            </div>
+            <div class="input-group">
+                <label>Year</label>
+                <input type="text" id="rf-year" required placeholder="e.g. 3rd Year">
+            </div>
+
+            <div class="input-group">
+                <label>Email Address</label>
+                <input type="email" id="rf-email" required>
+            </div>
+            <div class="input-group">
+                <label>Mobile Number</label>
+                <input type="text" id="rf-mobile" required>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 12px;">
+                <button class="btn secondary" onclick="closeModal('registration-modal')">Cancel</button>
+                <button class="btn primary" onclick="submitRegistration()">Confirm & Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submitted Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('info-modal')"><span class="material-symbols-rounded">close</span></button>
+            <h3 class="modal-header">Registration Confirmed</h3>
+            <p class="subtitle" style="margin-bottom: 24px;">Event: <strong id="info-event-name" style="color:var(--text-main);"></strong></p>
+            
+            <div class="details-list">
+                <div class="row-inputs">
+                    <div class="detail-item">
+                        <span class="detail-label">Student ID</span>
+                        <span class="detail-value" id="info-student-id"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Name</span>
+                        <span class="detail-value" id="info-name"></span>
+                    </div>
+                </div>
+                <div class="row-inputs">
+                    <div class="detail-item">
+                        <span class="detail-label">Department</span>
+                        <span class="detail-value" id="info-dept"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Section</span>
+                        <span class="detail-value" id="info-section"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Year</span>
+                        <span class="detail-value" id="info-year"></span>
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Email</span>
+                    <span class="detail-value" id="info-email"></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Mobile Number</span>
+                    <span class="detail-value" id="info-mobile"></span>
+                </div>
+            </div>
+            <div style="margin-top: 24px;">
+                <button class="btn primary" onclick="closeModal('info-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        let allEvents = [];
+        let userRegistrations = []; 
+
+        function switchView(viewName) {
+            const navbar = document.getElementById('main-navbar');
+            if(viewName === 'dashboard') {
+                navbar.classList.add('active');
+            } else {
+                navbar.classList.remove('active');
+            }
+
+            document.querySelectorAll('.view-container').forEach(el => {
+                el.classList.remove('show');
+                setTimeout(() => el.classList.remove('active'), 200);
+            });
+            setTimeout(() => {
+                const target = document.getElementById(`${viewName}-view`);
+                target.classList.add('active');
+                setTimeout(() => target.classList.add('show'), 10);
+            }, 200);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); document.body.classList.add('modal-open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.classList.remove('modal-open'); }
+
+        function showToast(message, type='success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'check_circle' : 'error';
+            toast.innerHTML = `<span class="material-symbols-rounded">${icon}</span> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function initApp() {
+            const userId = localStorage.getItem("user_id");
+            if (userId) {
+                const name = localStorage.getItem("name") || "Student";
+                const email = localStorage.getItem("email") || "";
+                document.getElementById("nav-name").innerText = name;
+                document.getElementById("nav-email").innerText = email;
+                document.getElementById("nav-avatar").innerText = name.charAt(0).toUpperCase();
+                
+                switchView('dashboard');
+                // Use email to fetch registrations since backend uses email lookup now
+                fetchDashboardData(email);
+            } else {
+                switchView('login');
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById("login-email").value;
+            const password = document.getElementById("login-password").value;
+            if(!email || !password) return showToast("Enter credentials", "error");
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: "POST",headers: {"Content-Type": "application/json"}, body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    localStorage.setItem("user_id", data.user.id);
+                    localStorage.setItem("name", data.user.name);
+                    localStorage.setItem("email", data.user.email);
+                    localStorage.setItem("student_id", data.user.student_id || "");
+                    showToast("Signed in successfully");
+                    setTimeout(initApp, 500);
+                } else { showToast("Wrong email or password.", "error"); }
+            } catch(e) { showToast("Server connection failed.", "error"); }
+        }
+
+        async function register() {
+            const student_id = document.getElementById("reg-student-id").value;
+            const name = document.getElementById("reg-name").value;
+            const email = document.getElementById("reg-email").value;
+            const password = document.getElementById("reg-password").value;
+            if(!student_id || !name || !email || !password) return showToast("Fill all details", "error");
+
+            try {
+                const res = await fetch(`${API_BASE}/register`, {
+                    method: "POST", headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ student_id, name, email, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast("Account created! Please sign in.");
+                    setTimeout(() => switchView('login'), 1000);
+                } else { showToast("Error: " + data.error, "error"); }
+            } catch(e) { showToast("Server connection failed.", "error"); }
+        }
+
+        async function fetchDashboardData(email) {
+            try {
+                const [eventsRes, regsRes] = await Promise.all([
+                    fetch(`${API_BASE}/events`), fetch(`${API_BASE}/user-registrations/${email}`)
+                ]);
+                allEvents = await eventsRes.json();
+                userRegistrations = await regsRes.json();
+                renderDashboard();
+            } catch(e) {
+                showToast("Failed to load dashboard data", "error");
+            }
+        }
+
+        function renderDashboard() {
+            const eventsList = document.getElementById("events-list");
+            const registeredEventIds = new Set(userRegistrations.map(e => e.event_id));
+
+            if (allEvents.length === 0) {
+                eventsList.innerHTML = '<div style="text-align:center; padding: 40px; color: var(--text-secondary);">No events found.</div>';
+            } else {
+                eventsList.innerHTML = allEvents.map(event => {
+                    const isRegistered = registeredEventIds.has(event.event_id);
+                    const dateInfo = event.date ? new Date(event.date).toLocaleDateString() : 'TBA';
+                    const venueInfo = event.venue || 'TBA';
+                    // Fallback abstract SVG if image_url is missing
+                    const imgUrl = event.image_url || 'https://raw.githubusercontent.com/KaterinaLupacheva/undraw-illustrations/master/illustrations/conference.svg';
+                    
+                    return `
+                        <div class="event-banner-card">
+                            <div class="event-banner-img">
+                                <img src="${imgUrl}" alt="${event.event_name}">
+                            </div>
+                            <div class="event-banner-content">
+                                <div class="event-banner-header">
+                                    <h3>${event.event_name}</h3>
+                                </div>
+                                <p class="event-desc">${event.description || 'Join us for this exciting event!'}</p>
+                                
+                                <div class="event-meta-grid">
+                                    <span class="meta-pill"><span class="material-symbols-rounded">calendar_month</span> ${dateInfo}</span>
+                                    <span class="meta-pill"><span class="material-symbols-rounded">location_on</span> ${venueInfo}</span>
+                                </div>
+
+                                <div class="event-actions">
+                                    <button class="btn-sm btn-outline" onclick="viewEventDetails(${event.event_id})">View Details</button>
+                                    ${isRegistered 
+                                        ? `<div class="btn-registered"><span class="material-symbols-rounded">check_circle</span> Registered</div>
+                                           <button class="btn-sm btn-secondary" onclick="viewInfoModal(${event.event_id})">your Info</button>`
+                                        : `<button class="btn-sm btn-register" onclick="openRegistrationModal(${event.event_id})">Register Now</button>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function viewEventDetails(eventId) {
+            const e = allEvents.find(ev => ev.event_id === eventId);
+            if(!e) return;
+            document.getElementById('ed-title').innerText = e.event_name;
+            document.getElementById('ed-desc').innerText = e.description || "No description provided.";
+            document.getElementById('ed-date').innerText = e.date ? new Date(e.date).toLocaleDateString() : 'TBA';
+            document.getElementById('ed-time').innerText = e.time || 'TBA';
+            document.getElementById('ed-venue').innerText = e.venue || 'TBA';
+            document.getElementById('ed-organizer').innerText = e.organizer || 'TBA';
+            openModal('event-details-modal');
+        }
+
+        function openRegistrationModal(eventId) {
+            const e = allEvents.find(ev => ev.event_id === eventId);
+            if(!e) return;
+            document.getElementById('reg-event-name').innerText = e.event_name;
+            document.getElementById('rf-event-id').value = eventId;
+            
+            // Ensure all fields are completely empty per user request
+            document.getElementById('rf-name').value = "";
+            document.getElementById('rf-email').value = "";
+            document.getElementById('rf-student-id').value = "";
+            
+            document.getElementById('rf-dept').value = "";
+            document.getElementById('rf-section').value = "";
+            document.getElementById('rf-year').value = "";
+            document.getElementById('rf-mobile').value = "";
+            
+            openModal('registration-modal');
+        }
+
+        async function submitRegistration() {
+            const event_id = document.getElementById('rf-event-id').value;
+            const user_id = localStorage.getItem("user_id") || null;
+            const emailValue = document.getElementById('rf-email').value;
+            
+            const reqData = {
+                user_id, event_id,
+                student_id: document.getElementById('rf-student-id').value,
+                name: document.getElementById('rf-name').value,
+                department: document.getElementById('rf-dept').value,
+                section: document.getElementById('rf-section').value,
+                year: document.getElementById('rf-year').value,
+                email: document.getElementById('rf-email').value,
+                mobile: document.getElementById('rf-mobile').value
+            };
+
+            for(const [k, v] of Object.entries(reqData)) {
+                if(k !== 'user_id' && !v) return showToast("Please fill all fields.", "error");
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/register-event`, {
+                    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(reqData)
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast("Successfully registered!");
+                    closeModal('registration-modal');
+                    
+                    // Save email to track their registrations natively without an account
+                    localStorage.setItem("reg_email", emailValue);
+                    
+                    const ev = allEvents.find(x => x.event_id == event_id);
+                    if(ev) {
+                        userRegistrations.push({...ev, ...reqData});
+                    }
+                    initApp(); // re-init to update navbar name with email
+                } else {
+                    showToast(data.error || "Failed to register", "error");
+                }
+            } catch(e) {
+                showToast("Server connection error.", "error");
+            }
+        }
+
+        function viewInfoModal(eventId) {
+            const reg = userRegistrations.find(r => r.event_id == eventId);
+            if(!reg) return;
+            
+            document.getElementById('info-event-name').innerText = reg.event_name;
+            document.getElementById('info-student-id').innerText = reg.student_id || "N/A";
+            document.getElementById('info-name').innerText = reg.name || "N/A";
+            document.getElementById('info-dept').innerText = reg.department || "N/A";
+            document.getElementById('info-section').innerText = reg.section || "N/A";
+            document.getElementById('info-year').innerText = reg.year || "N/A";
+            document.getElementById('info-email').innerText = reg.email || "N/A";
+            document.getElementById('info-mobile').innerText = reg.mobile || "N/A";
+            
+            openModal('info-modal');
+        }
+
+        function logout() {
+            localStorage.clear();
+            allEvents = [];
+            userRegistrations = [];
+            showToast("Signed out", "success");
+            initApp();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
